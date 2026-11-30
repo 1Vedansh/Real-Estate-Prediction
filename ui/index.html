@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cook County residential valuation</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/studio.css"><script defer src="/skyline.js"></script><script defer src="/studio.js"></script>
+</head>
+<body>
+<header><div class="nav wrap"><a class="brand" href="#top" aria-label="Estimator home"><i class="mark" aria-hidden="true"><b></b><b></b><b></b></i>Residential valuation</a>
+<nav aria-label="Main"><a href="#workspace">Estimator</a><a href="#model">Model notes</a></nav>
+<button class="theme" id="theme" type="button" aria-label="Switch color theme">◐ <span>Theme</span></button></div></header>
+<main id="top">
+<section class="panorama" aria-labelledby="title"><canvas id="sky" aria-hidden="true"></canvas>
+<div class="wrap hero"><div class="heroCopy"><p class="location"><i></i> COOK COUNTY, ILLINOIS</p>
+<h1 id="title">Property<br><em>valuation.</em></h1>
+<p class="intro">Explore how a home's features shape its estimated sale price in the 2013–2019 market.</p></div></div>
+<button id="motion" class="motion" aria-label="Pause skyline motion" title="Pause skyline motion">Ⅱ</button></section>
+<div class="wrap work" id="workspace">
+<section class="panel details"><div class="heading"><div class="iconbox" aria-hidden="true">⌂</div><h2>Property details</h2><button id="reset" type="button" class="textbtn">↺ Reset</button></div>
+<form id="form"><label for="example">Starting property</label><select id="example"></select><p class="hint" id="profileHint"></p>
+<div class="sectionhead"><h3>Size &amp; layout</h3></div>
+<div id="sliders"></div><div id="counts" class="three"></div>
+<details id="context"><summary>Location &amp; sale date</summary><div class="three" id="codes"></div><div class="two" id="period"></div></details>
+<label for="observed">Observed sale price <small>optional</small></label><div class="usd"><span>$</span><input id="observed" type="number" min="1.01" step="any" placeholder="Enter a sale price"></div>
+<button type="submit" class="primary" id="estimate">Estimate price <span>→</span></button>
+<div id="notice" role="alert"></div></form></section>
+<div class="right"><section class="panel result" aria-labelledby="resultTitle"><div class="resultHead"><p class="kicker"><i></i> MODEL OUTPUT</p><small>USD</small></div>
+<h2 id="resultTitle">Estimated sale price</h2><div id="live" aria-live="polite"><div id="price" class="price">—</div><p id="status">Loading property…</p>
+<div class="rangebox"><h3>Historical error range</h3><div class="band" title="The marker is the estimate on a logarithmic price scale." aria-hidden="true"><i></i></div><div class="limits"><strong id="low">—</strong><strong id="high">—</strong></div></div>
+<div id="comparison" hidden><div class="resultrow"><span>Observed sale</span><b id="actual"></b></div><div class="resultrow"><span>Observed − estimated</span><b id="gap"></b></div><div id="flag"></div></div>
+<div id="scenario" hidden></div></div></section>
+<section id="model" class="panel notes"><p class="kicker">MODEL NOTES</p><h2>Behind the estimate</h2>
+<div class="stats"><div><b>409,740</b><span>Sales used to fit</span></div><div><b>$68,505</b><span>2019 mean absolute error</span></div></div>
+<details><summary>How to read the range</summary><p>The XGBoost model uses property and sale details. The interval uses 2018 out-of-sample errors. It covered 95.6% of 2019 sales overall and 68.2% of sales priced at $48,000 or less. A flag highlights a sale for review.</p></details></section></div></div>
+</main><footer class="wrap"> Cook County residential sales · 2013–2019</footer>
+</body></html>
