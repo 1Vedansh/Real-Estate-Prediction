@@ -2,6 +2,8 @@
 
 A local web application estimates historical residential sale prices in Cook County, Illinois. The fitted XGBoost model used 409,740 eligible sales from 2013–2018. On 68,257 held-out sales from 2019, its mean absolute error was $68,505. Estimates describe the historical market covered by the data. [Technical report](report/Cook-County-Valuation.pdf)
 
+Touch me for the [Processed Datasets](https://drive.google.com/drive/folders/1RlzhTTZAu9tfSTTsNSdvLkGUquIE6puI?usp=sharing).
+
 ## Run the estimator
 
 Download or clone the project, open the directory containing this README, and use **64-bit Python 3.12**. The following commands create an isolated environment, install dependencies and start the application.
