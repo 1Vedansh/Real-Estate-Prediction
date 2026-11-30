@@ -1,0 +1,18 @@
+\begin{center}\small\setlength{\tabcolsep}{4pt}\begin{tabular}{llrrrrr}\toprule Model & Inputs & MAE (\$)&RMSE (\$)&$R^2$&MdAPE (\%)&Log RMSE\\\midrule
+\textbf{XGBoost} & \textbf{Original} & \textbf{69,104} & \textbf{139,188} & \textbf{0.772} & \textbf{20.2} & \textbf{0.480} \\
+\textbf{Random Forest} & \textbf{Original} & \textbf{69,696} & \textbf{138,500} & \textbf{0.774} & \textbf{20.6} & \textbf{0.489} \\
+Decision Tree & Original & 77,748 & 150,632 & 0.733 & 23.3 & 0.539 \\
+Gradient Boosting & Original & 88,535 & 178,275 & 0.625 & 26.0 & 0.551 \\
+Ridge (matched) & Original & 106,413 & 198,155 & 0.537 & 31.7 & 0.626 \\
+AdaBoost & Original & 126,754 & 245,317 & 0.291 & 37.2 & 0.703 \\
+Random Forest & PCA 32 & 86,980 & 180,202 & 0.617 & 24.2 & 0.557 \\
+XGBoost & PCA 32 & 87,400 & 176,971 & 0.631 & 24.6 & 0.564 \\
+Decision Tree & PCA 32 & 100,069 & 195,033 & 0.552 & 28.3 & 0.648 \\
+Gradient Boosting & PCA 32 & 105,461 & 211,114 & 0.475 & 29.9 & 0.623 \\
+Ridge (matched) & PCA 32 & 125,948 & 236,785 & 0.339 & 36.5 & 0.698 \\
+AdaBoost & PCA 32 & 133,355 & 256,530 & 0.225 & 38.3 & 0.748 \\
+Ridge & Reference & 82,090 & 159,179 & 0.701 & 23.5 & 0.516 \\
+Core OLS & Reference & 113,011 & 207,215 & 0.494 & 34.3 & 0.685 \\
+Neighbourhood median & Reference & 117,453 & 239,535 & 0.324 & 33.0 & 0.665 \\
+Global median & Reference & 163,119 & 307,141 & -0.112 & 43.7 & 0.892 \\
+\bottomrule\end{tabular}\end{center}

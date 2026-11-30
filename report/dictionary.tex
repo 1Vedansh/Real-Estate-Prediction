@@ -1,0 +1,71 @@
+\clearpage
+\pagehead{Predictor dictionary}
+The model accepts 51 named inputs. The county export supplies 13 numeric measurements and 36 categorical fields. We derive two more numeric inputs from the valuation date. The 2013--2018 refit produces 239 model columns: 15 numeric values, 15 numeric missingness flags and 209 one-hot columns. A dummy or missingness flag adds a column to the design matrix but represents no additional observation about the property.
+
+\subsection*{Numeric inputs and their units}
+{\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}p{.30\linewidth}p{.18\linewidth}p{.47\linewidth}@{}}\toprule
+Input & Unit & What the value describes\\\midrule
+Land Square Feet & square feet & Area inside the parcel boundary.\\
+Building Square Feet & square feet & Building area measured from the exterior.\\
+Rooms & count & Rooms excluding bathrooms.\\
+Bedrooms & count & Rooms classified as bedrooms on the field record.\\
+Half Baths & count & Bathrooms without a tub or shower.\\
+Full Baths & count & Bathrooms with a tub or shower. The county may supply one when missing.\\
+Fireplaces & count & Fireplaces inferred from visible flues.\\
+Age & years & Assessor's age allowing for renovations. A county default of ten years can mask missing age.\\
+Number of Units & count & Number of units in the condominium building.\\
+Number of Commercial Units & count & Commercial units on the property.\\
+Percent Ownership & percentage points & Unit's share of the condominium building. The county can assign an equal share by default.\\
+Longitude & degrees & East--west coordinate of the parcel centroid.\\
+Latitude & degrees & North--south coordinate of that centroid.\\
+Sale Year & calendar year & Derived afresh from the valuation date.\\
+Sale Month & month, 1--12 & Derived from the same date.\\\bottomrule
+\end{tabular}}
+
+\textbf{Preprocessing.} Numeric parsing strips commas and percent signs. Negative physical quantities, zero areas and ownership over 100 become missing. A coordinate pair outside \(41.4\)--\(42.2^\circ\) latitude or \(-88.3\)--\(-87.4^\circ\) longitude becomes missing together. Each numeric field receives a missingness flag and its fit-period median as a fallback. The scaler also learns from that period. The tree pipeline bins each resulting column into at most 64 ordered values using fit-period thresholds. Calendar inputs use the proposed valuation date at inference.
+
+\textbf{Timing.} The 13 county measurements describe the sale-year parcel and building snapshot. Their presence in an export establishes annual coverage. The exact day on which a revised measurement became available is unknown. The next page gives the same source and timing assumption for all 36 categorical inputs. \href{https://datacatalog.cookcountyil.gov/api/views/5pge-nu6u/columns.json}{Cook County column dictionary}.
+
+\clearpage
+\pagehead{Categorical inputs}
+Each name below identifies a separate county export field. All use unitless assessor codes, including numeric-looking identifiers and size classes. Where a row names two fields, the descriptions apply independently to the first and second garage.
+
+{\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.08}
+\begin{tabular}{@{}p{.39\linewidth}p{.58\linewidth}@{}}\toprule
+Input & Meaning of the code\\\midrule
+Property Class & Assessor's property classification.\\
+Town Code & Assessment township identifier.\\
+Neighborhood Code & Assessment neighbourhood identifier within the township.\\
+Census Tract & Census geography containing the parcel.\\
+Type of Residence & Dwelling form, including story and split-level classes.\\
+Apartments & Apartment count class within the building.\\
+Wall Material & Exterior wall construction.\\
+Roof Material & Roof covering or construction material.\\
+Basement & Foundation or basement configuration.\\
+Basement Finish & Use and degree of basement finish.\\
+Central Heating & Primary central heating system type.\\
+Other Heating & Other heating method recorded.\\
+Central Air & Central air-conditioning status.\\
+Attic Type & Full, partial or absent attic.\\
+Attic Finish & Recorded use or finish of attic space.\\
+Design Plan & Architect-designed or stock plan.\\
+Cathedral Ceiling & Cathedral ceiling status.\\
+Construction Quality & Assessor's construction-quality grade.\\
+Site Desirability & Assessor's judgement of the site's effect on value.\\
+Garage 1 Size, Garage 2 Size & Vehicle capacity class, including a no-garage code.\\
+Garage 1 Material, Garage 2 Material & Construction material of each garage.\\
+Garage 1 Attachment, Garage 2 Attachment & Whether each garage is attached.\\
+Garage 1 Area, Garage 2 Area & Whether each garage lies inside the building area.\\
+Porch & Enclosed porch material or absence.\\
+Other Improvements & Field-worker improvement code. Combined codes have ambiguous interpretations.\\
+Repair Condition & Assessor's relative state-of-repair grade.\\
+Use & Recorded single-family or multifamily use.\\
+Multi-Family Indicator & Class-derived grouping for multifamily properties.\\
+Condition, Desirability and Utility & Composite field-card code covering condition and other attributes. The county documents a 2018 system discrepancy.\\
+O'Hare Noise & Parcel within a quarter mile of an O'Hare approach path.\\
+Floodplain & FEMA Special Flood Hazard Area membership.\\
+Road Proximity & Parcel within 300 feet of a major road.\\\bottomrule
+\end{tabular}}
+
+{\small Codes are trimmed. Blanks and \(-5\) become an explicit missing category. The fitted tree encoder retains at most 12 output categories per field, pooling infrequent known levels when necessary. An unseen level produces zeros for that field. Observed codes are retained as labels even where the dictionary and export differ, as with Central Air.}

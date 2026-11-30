@@ -1,0 +1,46 @@
+\clearpage
+\pagehead{Source and prediction-time audit}
+\textbf{Source.} The Cook County Assessor's Office publishes \textit{Assessor [Archived 05-11-2022] -- Residential Sales Data}, Socrata ID \texttt{5pge-nu6u}. It describes sales used in mass appraisal for selected residential classes. The portal records its row update on 17 April 2020. Data.gov records a later catalog modification on 27 January 2026. The project uses the bundled 583,370-row, 83-column CSV. The original download date and a numbered release are unrecorded. The following fingerprint identifies the exact local copy. \href{https://datacatalog.cookcountyil.gov/d/5pge-nu6u}{County archive},
+\href{https://datacatalog.cookcountyil.gov/api/v3/views/5pge-nu6u/export.csv?accessType=DOWNLOAD}{direct CSV},
+\href{https://catalog.data.gov/dataset/assessor-archived-05-11-2022-residential-sales-data}{Data.gov catalog}.
+
+{\small SHA-256 of \path{data/export.csv}\par
+\texttt{6d5ba99a73f9eb410a1d9a819e5cd5ec}\texttt{852dc497ede3c8cb269f42d30fad5eca}\par}
+The catalog marks access as public. The county API leaves its dataset license fields empty. The county publishes general website terms and an accuracy disclaimer. \href{https://datacatalog.cookcountyil.gov/api/views/5pge-nu6u}{County metadata}, \href{https://www.cookcountyil.gov/terms-use}{county terms}.
+
+\subsection*{Which information can enter an estimate?}
+{\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}p{.26\linewidth}p{.71\linewidth}@{}}\toprule
+Feature group & Prediction-time decision and remaining uncertainty\\\midrule
+Physical attributes and use & Retain dimensions, rooms, systems, garage characteristics and use when known at valuation. A sale-year inspection could record a change after the sale. Defaults applied upstream can conceal missing observations. Renovation is sparse and its timing is unclear. Large Lot was empty. Both were excluded.\\
+Assessor judgements & Retain recorded quality, repair, site desirability and composite condition codes as sale-year proxies. Their subjectivity and timing make these higher-risk inputs. In a prospective valuation their recorded version must already exist.\\
+Location and hazards & Retain county geography, parcel centroid and mapped exposures. A user can locate a known parcel pre-sale. Map vintages, boundary changes and exposure revisions lack per-row effective dates.\\
+Condominium structure & Retain unit count, ownership share and applicable class attributes from the county record. Missingness can reveal property type. Omit Condo Strata because it uses a building's mean unit market value.\\
+Calendar & Derive year and month from the valuation date. The experiment assumes this date is specified. Later sales cannot inform a model fitted at an earlier cutoff.\\
+Transaction and identifiers & Sale Price supplies the label and cohort rule. PIN, deed and date support linkage and chronological splitting. The zero Multi Property Indicator excludes multiple improvements on one PIN. Separately, repeated deed numbers screen out deeds represented by multiple export rows. Neither the identifiers nor these filters enter the predictors.\\
+Price proxies and derivatives & Exclude the prior-tax-year land and building estimates because their publication dates are unverified. Omit Most Recent Sale, Pure Market Filter, address and redundant publisher transformations. The historical neighbourhood baseline aggregates only fitting-period sale prices.\\\bottomrule
+\end{tabular}}
+
+\clearpage
+\pagehead{Validation safeguards and course alignment}
+\subsection*{What the chronology establishes}
+The benchmark fits the imputer, scaler, category vocabulary, principal components, bin edges and prediction bounds on 2013--2017 sales. Model and representation comparisons use 2018 sale prices. The locked winner and preprocessing are then fitted again on 2013--2018. The final model is scored on 2019. No recorded price for the transaction being estimated enters its feature vector.
+
+The archive has one observation process that the chronological split cannot reconstruct. A sale-year characteristic may have been recorded or revised after the transaction. A historical snapshot dated before each valuation would allow a direct audit. The eligible cohort is also defined retrospectively. Duplicate deeds are detected across the supplied export, and nominal sales are removed using their observed price. Reported errors therefore describe the screened transaction population. Its membership cannot always be identified before a sale.
+
+Different-date sales of the same parcel can cross the split. This matches repeat valuations in previously observed neighbourhoods. Parcel identifiers are excluded, although location and property characteristics can still identify similar or repeated parcels. Performance on wholly new parcels, unseen neighbourhoods and future market regimes requires a separate test.
+
+The interval threshold uses the 2018 residuals of the 2013--2017 fitted winner. Selection also used 2018, and the final model subsequently learned from 2018. The measured 2019 coverage is therefore the relevant check on the transferred threshold. Flagging uses the recorded price after the sale and has no influence on the estimate.
+
+\subsection*{Which boosting methods were prescribed?}
+The project marking scheme (p.~1) and Topic 7 brief (p.~6) award credit for all prescribed boosting types. Lecture 1 (p.~2) outlines the ensemble topics, Lecture 14 (pp.~6--11) develops bagging and random forests, and Lecture 15 (p.~10) introduces boosting. Lecture 16 and Tutorial 4 identify the three methods applied below. Tutorial 4's \path{RandomForest_GradientBoosting.ipynb}, Part 3, demonstrates the algorithms on teaching data. The project uses regression estimators for continuous log sale price.
+
+{\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.16}
+\begin{tabular}{@{}p{.21\linewidth}p{.36\linewidth}p{.38\linewidth}@{}}\toprule
+Method & Supplied teaching example & Fitted project implementation\\\midrule
+AdaBoost & Lecture 16, pp.~3--4 and the tutorial's weighted classification ensemble & \texttt{AdaBoostRegressor}, 12 rounds, depth-5 base trees, learning rate 0.25.\\
+Gradient boosting & Lecture 16, pp.~6--7 and Tutorial 4, Part 3's residual update and staged predictions & \texttt{GradientBoostingRegressor}, 65 rounds, depth 4, learning rate 0.10.\\
+XGBoost & Lecture 16, p.~7 assigns XGBoost reading. Tutorial 4, section 3.3 fits an XGBoost classifier. & \texttt{XGBRegressor}, 160 rounds, depth 7, learning rate 0.09, histogram splits.\\\bottomrule
+\end{tabular}}
+
+Each regressor was benchmarked on both the original encoded columns and the selected PCA representation. The supplied \path{tree_metrics.csv} and \path{learning_curves.csv} give the measured errors and boosting-round checkpoints.

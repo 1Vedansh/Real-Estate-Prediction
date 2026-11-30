@@ -1,0 +1,96 @@
+\clearpage
+\pagehead{Which sales enter the experiment?}
+The unit of analysis is one recorded residential sale in Cook County. The target is its nominal US-dollar price. The archive links each sale to the assessor's property characteristics for that year. Those records provide a historical proxy for property condition at sale time. The extract gives no within-year update dates for mutable fields such as repair condition.
+
+\begin{center}\small
+\begin{tabular}{@{}p{.76\linewidth}r@{}}\toprule
+Eligibility step, in processing order & Rows retained\\\midrule
+Raw export, 83 columns & 583,370\\
+Remove 24 identical records across all columns & 583,346\\
+Require the multiple-improvement indicator to equal zero, a deed number appearing exactly once, complete keys and a positive price & 574,788\\
+Exclude every member of an ambiguous parcel/date pair & 574,788\\
+Exclude nominal sales recorded at exactly \$1 & 477,997\\\bottomrule
+\end{tabular}\end{center}
+
+The multiple-improvement indicator concerns multiple improvements on one parcel. The separate deed rule addresses repeated deeds, including transactions that may cover multiple parcels. We count deed occurrences after exact deduplication and before removing invalid prices, so a partially recorded bundle cannot appear to be a singleton. Required keys are parcel ID (PIN), deed number, sale date and price. We keep PIN and deed as text to preserve leading zeros.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}\toprule
+Role & Years & \$1 records excluded & Eligible sales\\\midrule
+Training & 2013--2017 & 45,549 & 337,093\\
+Validation and calibration & 2018 & 17,556 & 72,647\\
+Test & 2019 & 33,686 & 68,257\\\bottomrule
+\end{tabular}\end{center}
+
+\textbf{Repeat sales.} The final cohort covers 391,626 distinct parcels. Of 72,647 validation sales, 17,733 involved a parcel observed in training (17,477 distinct parcels). Of 68,257 test sales, 16,043 involved a parcel seen by 2017. After the 2018 refit, 19,872 test sales involved a previously observed parcel (29.1\%). This overlap fits the intended use in known neighbourhoods. The experiment does not measure performance exclusively on new parcels.
+
+\textbf{Prediction boundary.} The 51 candidate predictors describe location, physical characteristics, environmental indicators and valuation month/year. We derive the calendar fields from the date. Parcel and deed identifiers support auditing only. We exclude prior and current sale prices from the inputs, retrospective transaction flags such as Most Recent Sale and Pure Market Filter, and assessor estimates whose availability at the prediction date is uncertain.
+
+\clearpage
+\pagehead{Prices and transaction volume over time}
+The median eligible training sale was \$193,000. Half lay between \$105,000 and \$329,000, while the 99th percentile reached \$1.40 million. The largest recorded training price was \$135,000,515. In the raw-dollar histogram, high-value sales stretch the scale. A logarithmic axis lets the reader inspect the full range, including the unusually low prices.
+
+\fig{1.0}{eda_price.png}{Eligible 2013--2017 training sales. The left display ends at the training 99th percentile. Both panels count sales, and the right includes every eligible price.}
+
+The price floor removes 96,791 one-dollar records. Even after that exclusion, 899 eligible sales across the seven years were between \$2 and \$1,000 inclusive, including 658 at exactly \$100. These records merit transaction-level review. The amount alone cannot establish whether a transfer was at market value. We retained these prices and the expensive tail in fitting and evaluation.
+
+\fig{1.0}{eda_annual.png}{Annual summaries of the final eligible population. The volume plot distinguishes training (blue), validation (orange) and test (green). The shaded band spans the annual 25th to 75th percentiles.}
+
+The annual median rose from \$160,000 in 2013 to \$230,000 in 2019 (43.8\% in nominal dollars). Annual volume ranged from 58,848 to 74,106. Changing property mix and price movement can both affect these figures. The chart gives descriptive context for the chronological split. All learned preprocessing and benchmark selection use the earlier designated periods.
+
+\clearpage
+\pagehead{Location and assessor class}
+Training sales span 38 township codes, 850 township--neighbourhood combinations and 15 property classes. Township boundaries and property mix can both affect comparisons. We group neighbourhood codes with their township because the pair is the geographic identifier used by the historical median baseline.
+
+\fig{1.0}{eda_geography.png}{Training geography and class composition. The map uses the 333,240 sales with valid coordinate pairs and shows cells with at least ten observations. The colour scale saturates below \$50,000 and above \$550,000. Bar lengths show class medians. Labels at the bar ends give sale counts.}
+
+Among the six largest townships by training volume, the median ranged from \$75,000 in code 70 to \$360,000 in code 74. Across all townships, code 14 had a median of \$46,279 (657 sales) and code 23 had a median of \$725,000 (5,165 sales). These are summaries of the transacted properties in each area. The data do not isolate a causal neighbourhood premium.
+
+\begin{center}\small
+\begin{tabular}{@{}lrr@{}}\toprule
+Training class & Number of sales & Median price\\\midrule
+299, most frequent & 105,830 & \$174,900\\
+203, second most frequent & 73,152 & \$170,630\\
+278 & 19,539 & \$425,000\\
+209, least frequent & 991 & \$1,387,500\\\bottomrule
+\end{tabular}\end{center}
+
+The two largest classes account for 53.1\% of training sales. A county-wide average error therefore gives much more weight to these common classes than to class 209. The class and township results in the evaluation tables let readers inspect that imbalance directly.
+
+\clearpage
+\pagehead{What a missing characteristic means}
+In training, the condition/desirability/utility field was missing on 91.2\% of sales, the multi-family indicator on 89.6\%, unit count on 68.6\%, and percent ownership on 68.4\%. Building area, rooms and bedrooms were missing on all 105,830 class 299 sales and present in all other classes. Unit count showed the reverse pattern. This concentration makes class information important when interpreting an imputed value.
+
+\fig{1.0}{eda_missing.png}{Missingness after cleaning. The six most frequent training classes and townships appear in descending order of sales. The year panel describes all seven eligible cohorts. Separate CSV tables cover all 51 fields and every group.}
+
+Building area was missing on 89.8\% of training sales in township 74 and on none in township 72. The condition index was missing on 89.6\% of eligible 2013 sales and 93.4\% in 2019. These rates reflect which properties sold as well as how the assessor recorded their characteristics.
+
+\textbf{Cleaning and encoding.} We converted negative physical quantities, zero recorded land/building areas and ownership above 100\% to missing. We also cleared coordinate pairs outside the project bounds (latitude 41.4--42.2, longitude $-88.3$ to $-87.4$) or with either coordinate missing. Blank and $-5$ categorical values became missing. Numeric columns used training medians plus indicator columns. Categorical columns used an explicit missing level and one-hot encoding. We omitted the empty Large Lot field and sparse, timing-sensitive Renovation field.
+
+\begin{center}\small
+\begin{tabular}{@{}lrr@{}}\toprule
+Fixed log-target Ridge, eligible 2018 sales & MAE & RMSE\\\midrule
+Global training median & \$82,463 & \$159,801\\
+Class--township training median & \$83,022 & \$160,925\\\bottomrule
+\end{tabular}\end{center}
+
+Grouped medians required 30 observed training values per field and group, then fell back to the global training median. The global strategy reduced validation MAE by \$559 and became the benchmark default. Scaling, indicators, encoding, target and model settings were held fixed for this comparison.
+
+\clearpage
+\pagehead{Building size and overlapping predictors}
+The 231,263 training sales with recorded building area divide into ten approximately equal-sized area groups. At the smallest group's median area of 880 square feet, the median sale price was \$110,000. At the largest group's median area of 3,732 square feet, the median price reached \$500,000. Considerable variation remained at each size, and the area relationship describes only sales with a recorded value.
+
+\fig{1.0}{eda_features.png}{Left: pairwise Pearson coefficients for observed training values. Bldg and Land are square feet, Beds counts bedrooms, and Full and Half count bathrooms. Right: median price and middle 50\% of prices in each building-area decile.}
+
+\begin{center}\small
+\begin{tabular}{@{}lrr@{}}\toprule
+Physical measurement & VIF & Strongly related measurement ($r$)\\\midrule
+Rooms & 7.10 & Bedrooms ($0.904$)\\
+Bedrooms & 5.89 & Building area ($0.760$)\\
+Building area & 4.08 & Rooms ($0.804$)\\
+Full baths & 3.18 & Building area ($0.803$)\\\bottomrule
+\end{tabular}\end{center}
+
+For each of the seven measurements, we regressed it on the other six after filling missing training values with the corresponding training medians. Its variance inflation factor is $1/(1-R^2)$. Rooms had a VIF of 7.10, indicating that the other measurements explained about 86\% of its variation in this diagnostic design. Actual coefficients and standard errors also depend on the full set of regressors, categorical coding and missingness indicators.
+
+The core ordinary least-squares comparison uses building area, its missingness flag, land area, age, property class and township. Full-feature Ridge shrinks coefficients to limit sensitivity to overlapping inputs. The strong pairwise associations help explain this choice. Their practical predictive value is tested separately by withholding the size feature group and measuring the change in validation error.

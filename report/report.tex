@@ -1,0 +1,125 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[top=18mm,bottom=20mm,left=23mm,right=23mm,footskip=10mm]{geometry}
+\usepackage{graphicx,booktabs,array,longtable,tabularx,xcolor,hyperref,fancyhdr}
+\definecolor{navy}{HTML}{183746}\definecolor{teal}{HTML}{006E70}\definecolor{sand}{HTML}{F0F5F3}
+\hypersetup{colorlinks=true,urlcolor=teal,linkcolor=teal,pdftitle={Real estate price Prediction}}
+\pagestyle{fancy}\fancyhf{}\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[R]{\sffamily\color{teal}\thepage}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}\setlength{\emergencystretch}{1.5em}
+\newcommand{\pagehead}[1]{\noindent{\color{teal}\rule{19mm}{2pt}}\par\vspace{2pt}{\raggedright\sffamily\bfseries\fontsize{19}{22}\selectfont\color{navy}#1\par}\vspace{5pt}}
+\newcommand{\fig}[3]{\begin{center}\includegraphics[width=#1\linewidth]{#2}\par\small\raggedright\color{navy}#3\end{center}}
+\newcommand{\money}[1]{\$#1}
+\newcommand{\finding}[1]{\par\vspace{4pt}\noindent\colorbox{sand}{\parbox{.96\linewidth}{\vspace{3pt}\color{navy}\sffamily #1\vspace{3pt}}}\par}
+\newcommand{\metricstable}[1]{\input{metrics-#1.tex}}
+\begin{document}
+\begin{center}
+{\sffamily\bfseries\color{navy}\fontsize{29}{33}\selectfont Real estate price Prediction\par}
+\medskip
+{\large\bfseries Project Team}\par\smallskip
+\begin{tabular}{@{}llll@{}}\toprule
+Member & Roll number & Member & Roll number\\\midrule
+Vedansh Patel & BT2024162 & Karan Mansuria & BT2024104\\
+Vedant Savani & BT2024191 & Jos Samuel Biju & BT2024175\\
+Rudra Shroff & IMT2024032 & & \\\bottomrule\end{tabular}
+
+\textsf{Project repository}\quad\href{https://github.com/1Vedansh/Real-Estate-Prediction}{github.com/1Vedansh/Real-Estate-Prediction}
+\end{center}
+{\large A historical valuation study of 477,997 eligible transactions}\par
+\vspace{4mm}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lll@{}}\toprule
+\textbf{\large 409,740} & \textbf{\large \$68,505} & \textbf{\large 19.1\%}\\
+Sales in final fit & Mean absolute error & Median absolute \% error\\\bottomrule
+\end{tabular*}
+{\small Both errors refer to 68,257 held-out sales in 2019.}
+\subsection*{1 Introduction}
+A recorded sale price reflects both the home and its market. A model that ignores location can mistake a neighbourhood price premium for the value of a larger building. A model that uses an assessment revised after the sale can appear accurate for the wrong reason. We estimated nominal sale prices at the time of sale in familiar Cook County neighbourhoods using historical property records, tested what happened when information was removed, and examined which sales fell outside the model's error band.
+\finding{Among the configurations tested, XGBoost won narrowly over Random Forest on 2018 mean absolute error. With location removed, XGBoost's error rose by \$42,949 per sale. On the held-out year, its refitted error band covered 95.6\% overall, but only 68.2\% of the lowest-price segment.}
+\subsection*{1.1 Data Splits}
+\begin{tabularx}{\linewidth}{@{}lXr@{}}\toprule
+Sale years & What these sales establish & Eligible sales\\\midrule
+2013--2017 & Fit preprocessing, baseline estimates and model candidates & 337,093\\
+2018 & Compare configurations and measure out-of-sample errors & 72,647\\
+2019 & Evaluate frozen benchmarks and the later refit & 68,257\\\bottomrule
+\end{tabularx}
+\clearpage\pagehead{2 Dataset and Eligibility}
+We estimate a price for a specified sale month and a known Cook County neighbourhood. The source is the \href{https://datacatalog.cookcountyil.gov/d/5pge-nu6u}{Cook County Assessor's archived residential sales export} (Socrata \texttt{5pge-nu6u}, archived May 2022). The original download date was unrecorded. The public catalog lists no dataset-specific license; the county publishes \href{https://www.cookcountyil.gov/terms-use}{general terms}. The county aligned sale-year property characteristics to transactions before publication. We used that file directly. This is a historical valuation: annual records cannot establish which day a renovation, condition code or map revision first became available.
+\begin{center}\small\begin{tabularx}{\linewidth}{@{}Xr@{}}\toprule Eligibility rule applied in sequence & Records remaining\\\midrule
+County export & 583,370\\
+Remove identical records across all 83 columns & 583,346\\
+Zero multiple-improvement flag, unique deed, positive price, complete keys & 574,788\\
+Remove ambiguous same-parcel, same-day records & 574,788\\
+Remove transactions recorded at exactly \$1 & 477,997\\\bottomrule\end{tabularx}\end{center}
+The \$1 value occurred 96,791 times, enough to make the training 10th percentile one dollar under the earlier rule. In that sensitivity run, log-price Ridge missed by \$223,233 on average in validation. Its MAE was \$82,090 after the nominal-price exclusion. Both the training and evaluation populations changed. We kept the 899 remaining records between \$2 and \$1,000 and the expensive tail; price alone cannot establish a non-market transfer.
+\subsection*{2.1 Feature Availability and Leakage}
+\begin{center}\small\begin{tabularx}{\linewidth}{@{}lX@{}}\toprule Group & Prediction-time decision\\\midrule
+Transaction derivatives & Price is the label. Omit price-derived measures and retrospective sale flags.\\
+Assessor values & Exclude land and building estimates with uncertain publication dates, and value-based condo strata.\\
+Historical characteristics & Keep sale-year physical, use and condition records. Renovations, repairs and assessor judgements have uncertain within-year timing.\\
+Location & Keep parcel geography and mapped hazards. Exposure-map vintages are uncertain.\\
+Calendar & Derive month and year from the valuation date specified at inference.\\
+Identifiers & PIN and deed support duplicate and repeat-sale checks only.\\
+Aggregates & The neighbourhood baseline looks up fitting-period medians; no future sales enter the lookup.\\\bottomrule\end{tabularx}\end{center}
+The \textbf{51} inputs comprise 49 recorded fields plus valuation year and month. All 51 vary in the training cohort. The 239 encoded columns are a later representation. Among 68,257 test sales, 19,872 (29.1\%) involve parcels seen through 2018. Different-date repeat sales remain because the use case includes previously observed homes. Performance on entirely new parcels or cities requires a different test.
+\clearpage\pagehead{3 Exploratory Analysis and Preprocessing}
+\fig{.96}{eda_price.png}{Eligible training sales, 2013--2017. The dollar-scale panel stops at the training 99th percentile. The log-price view includes the full range. The training median was \$193,000.}
+\fig{.96}{eda_geography.png}{Sale prices vary by township and assessor class. The map summarizes training cells with at least ten sales; bar labels give the class counts.}
+The eligible annual median rose from \$160,000 in 2013 to \$230,000 in 2019. The mix of homes sold also changed. Building area was absent for every one of the 105,830 class 299 training sales and present in every other class. In township 74, 89.8\% of building areas were missing; in township 72, none were missing.
+\smallskip
+Training medians plus missingness indicators gave Ridge a 2018 MAE of \$82,463 in the imputation comparison. Class--township medians gave \$83,022. We retained global medians. Rooms and bedrooms correlated at 0.904; rooms had a variance inflation factor of 7.10. Correlated measurements complicate interpretation of OLS coefficients. Ridge shrinks them, while trees can substitute one feature for another. The condition index was missing in 89.6\% of records in 2013 and 93.4\% in 2019. Negative physical quantities, zero areas and invalid coordinates were treated as missing; categorical blanks received an explicit missing level.
+\clearpage\pagehead{4 Model Selection}
+Calendar year and month capture historical market movement. Prices are nominal, with no inflation adjustment. The same 337,093 eligible sales from 2013--2017 supplied the benchmark fits. We ranked configurations by mean absolute dollar error on 72,647 sales in 2018. A countywide median missed by \$163,119 on average. A median for township and neighbourhood, with a countywide fallback, reduced that to \$117,453. Core OLS used building area and its missingness flag, land area, age, class and township. Full-feature Ridge lowered MAE from \$89,974 on the raw target to \$82,090 on the log target. The learned benchmark models predict log price, then exponentiate and bound estimates to the range of training prices.
+\input{metrics-2018}
+{\small Validation results for benchmark fits trained through 2017. MdAPE is median absolute percentage error; log RMSE uses natural-log prices. Reference Ridge uses uncapped categories. Matched Ridge uses the tree encoder to isolate the effect of PCA.}
+\finding{Original-feature XGBoost led Random Forest by \$592, about 0.85\% of the forest's MAE. Random Forest had the lower RMSE (\$138,500 versus \$139,188). The ranking therefore depends on which errors matter most.}
+\subsection*{4.1 Principal Component Analysis}
+The tree encoder standardized numeric values and indicators and capped category expansion at 12 columns per categorical field. PCA centred these encoded columns and learned its axes on training sales alone. A depth-8 tree compared 8, 16 and 32 components on 2018 MAE. The 32-component probe won and retained 93.4\% of variance across 239 columns. Both tree representations used at most 64 training-fitted bins per column. Rotating the axes can turn an effective single-feature threshold into several splits. All five tree families lost accuracy. The comparison included AdaBoost.R2, gradient boosting and XGBoost, corresponding to Lecture 16 and Tutorial 4. The selected XGBoost used 160 rounds, depth 7 and learning rate 0.09.
+\clearpage\pagehead{5 Feature Removal Analysis}
+We repeated each original-feature fit on the full benchmark cohort after removing one feature group. Location covered coordinates, township, neighbourhood, census tract, floodplain, major-road proximity and airport noise. Size covered building area, lot area, rooms, bedrooms and bathrooms. Each removal also dropped its corresponding missingness indicators; core OLS lost only the fields it actually used. We held the original settings and validation cohort fixed.
+\fig{.98}{removal.png}{Increase in 2018 MAE relative to each model's complete feature set. Positive values indicate lost accuracy. All seven learned families suffered a larger penalty when location was withheld.}
+XGBoost's MAE rose from \$69,104 to \$112,053 without location and to \$73,724 without size. Location helps distinguish properties that are physically similar but sell in different markets. Other recorded details, such as property class, can carry some information about size even when area and room counts are removed.
+\finding{The extra \$42,949 measures lost prediction accuracy across sales. It is not a causal estimate of the amount a particular property would gain by changing location.}
+The global median has no predictors to remove. Removing the grouping keys from the neighbourhood median gives the global-median fallback. PCA comparisons address the separate question of how accuracy changes when all retained fields are compressed.
+
+\subsection*{5.1 Predictor Groups}
+The inputs come from 13 numeric assessor fields, 36 assessor codes and two calendar fields. The numeric fields describe land and building area (ft$^2$), coordinates (degrees), age (years), ownership (percent), and counts of rooms, bedrooms, baths (full and half), fireplaces, residential units and commercial units. The codes cover class, township, neighbourhood, tract, residence type, apartments, wall and roof materials, basement and finish, central and other heating, central air, attic type and finish, design, cathedral ceiling, construction quality, site desirability, each garage's size, material, attachment and area, porch, improvements, repair condition, use, multifamily indicator, composite condition, airport noise, floodplain and road proximity. Class and construction details can still distinguish properties after explicit size or location inputs are removed.
+\clearpage\pagehead{6 Prediction and Residual Analysis}
+\begin{center}\includegraphics[width=.98\linewidth,height=.39\textheight,keepaspectratio]{crossmodel_luxury.png}\end{center}
+{\small All 1,680 held-out sales priced at \$1 million or more in 2019, shown for the same nine benchmark fits trained through 2017. The axes and logarithmic price scale are shared. Cells below the diagonal represent underestimates.}
+\par
+The countywide median underpriced this group by \$1.35 million on average. A neighbourhood median reduced the mean shortfall to \$959,452. Ridge's mean signed error was only +\$39,523, but its mean absolute error was \$537,928. Positive and negative errors cancelled in the signed average. In the wider high-price group (at least \$532,500), XGBoost had the smallest MAE at \$221,336, yet underestimated by \$144,616 on average.
+\smallskip
+The leading method also changed by location and property class. In township 72, Ridge's 2019 MAE was about \$57,400, below XGBoost's \$62,100. In class 299, Random Forest averaged \$63,000 against XGBoost's \$65,300. Matching deeds across methods separates differences in model performance from differences in which sales were scored.
+\fig{.96}{segment-bias.png}{Mean signed residuals, in thousands of dollars, for the same nine models on 2019 sales. Positive values mean overprediction. Low denotes at most \$48,000 and high at least \$532,500. All nine overpredicted low prices on average; Ridge also overpredicted the high segment.}
+\clearpage\pagehead{7 Held-Out Test Results}
+The benchmark winner was frozen after the 2018 comparison. Its MAE rose from \$64,933 on its training years to \$69,104 in validation and \$72,809 on 2019 sales. The original benchmark had already reported 2019 before the later full-cohort ablations, combined-period refit and subgroup diagnostics. We therefore call 2019 a held-out test. The final fit used every eligible 2013--2018 sale and refitted medians, scaling, encoding, thresholds and trees. No 2019 observations entered fitting, selection or calibration.
+\input{metrics-2019}
+{\small Held-out 2019 metrics for the frozen benchmark fits. On the same sales the \textbf{refitted XGBoost} achieved MAE \$68,505, RMSE \$141,948, $R^2=0.760$, MdAPE 19.1\% and log RMSE 0.484. The table below isolates the refit's errors by actual price.}
+\begin{center}\small\begin{tabular}{lrrrr}\toprule 2019 actual price & Sales & MAE (\$)& Mean error (\$)& Median APE\\\midrule
+At most \$48,000 & 3,431 & 38,104 & +36,443 & 79.2\%\\
+Middle & 57,206 & 51,543 & $-$12,019 & 18.3\%\\
+At least \$532,500 & 7,620 & 209,532 & $-$126,334 & 18.9\%\\\bottomrule
+\end{tabular}\end{center}
+The thresholds are the benchmark training price deciles. The refitted model missed high-price sales by more than \$200,000 on average in absolute terms. Its largest relative misses occurred at the bottom. Both extremes are obscured by the overall MAE of \$68,505. The historical records do not establish which low-price sales were distressed.
+\clearpage\pagehead{8 Prediction Intervals}
+For each 2018 sale, we compared the observed price with the forecast from the 2013--2017 winner. The 95th percentile of absolute log error was 0.89466. The deployed interval multiplies the estimate by approximately 0.409 and 2.447 for its lower and upper limits. Its width is roughly twice the estimate. In 2019 the median width was \$436,805. Overall, 2,979 sales fell outside the band. It is a historical discrepancy screen, with no guaranteed individual coverage.
+\subsection*{8.1 Calibration Sensitivity}
+We used January--June 2018 only (40,867 sales) to estimate two alternative calibrations. One used a single 95th percentile. The second divided these sales into four groups by predicted price and used a separate percentile per group. Membership depends on what the model predicts, so a new home can be assigned before its price is known. We fixed the three cutoffs at about \$111,172, \$190,456 and \$308,419 and applied both rules first to July--December 2018 (31,780 sales), then to the 2019 final-refit predictions.
+\begin{center}\small\setlength{\tabcolsep}{4pt}\begin{tabular}{llrrrr}\toprule
+Period & Calibration & All & Low & High & Median width\\\midrule
+2018 H2 & First-half global & 95.7\%&76.4\%&96.7\%&\$428,134\\
+2018 H2 & First-half quartiles &95.3\%&84.9\%&89.6\%&\$302,408\\\midrule
+2019 & Published full-year &95.6\%&68.2\%&97.0\%&\$436,805\\
+2019 & First-half global &95.9\%&69.4\%&97.2\%&\$449,255\\
+2019 & First-half quartiles &95.2\%&80.7\%&89.7\%&\$309,263\\\bottomrule
+\end{tabular}\end{center}
+Coverage is the percentage of observed prices inside the band. Low and high refer to actual-price groups defined by the training cutoffs. The quartile rule widened the median band for low-price 2019 sales from about \$101,387 (published) to \$167,574. High-price coverage declined, while the overall median width fell. A single coverage average would hide that trade-off.
+\finding{The application retains the published full-year band. All of 2018 informed selection of the point model, and its residuals are transferred to a model refitted through 2018. The chronological comparison tests band construction for that selected model. It cannot turn the earlier model selection or the already-reported 2019 results into independent confirmation.}
+\clearpage\pagehead{9 Valuation Application}
+\fig{1}{valuation-ui.png}{Live browser interface with held-out example Sale 01. The comparison panel reports the observed price minus the model estimate. The analytical tables use prediction minus observed price.}
+This property has three bedrooms, seven rooms, 2,726 square feet of building area and a 2,780-square-foot lot. The June 2019 estimate was \$475,845, with a historical band of \$194,500 to \$1,164,156. Its observed \$588,000 price exceeded the estimate by \$112,155 and fell inside the band. The same inputs yield the same prediction if the observed price is omitted or changed.
+\smallskip
+Python loads the fitted encoder, medians, bin edges, price bounds and estimator. Only the model's feature list enters inference. JavaScript passes the optional observed price separately for comparison. Browser checks reproduced all 12 saved examples and exercised custom entry, resizing, reset, invalid input and the review flag. A flag invites examination of the property or transaction record. It does not establish undervaluation, overvaluation or legal distress.
+
+\subsection*{9.1 Reproducibility}
+With the documented Python 3.12 environment active, run \texttt{python} \path{code/model_training/retrain.py} \texttt{--output retraining-run}. Separate jobs rebuild the benchmarks and produce a validation leaderboard. A different winning configuration stops the published refit and leaves the ranking available. With the reproduced winner, the runner saves a new model, calibration and example properties. To run the published estimator, use \texttt{python} \path{code/valuation_application/valuation_app.py}. The final refit took 37.9 seconds, including 13.5 seconds fitting the estimator. That timing excludes the preceding comparison jobs.
+\end{document}

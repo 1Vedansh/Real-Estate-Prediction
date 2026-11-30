@@ -1,0 +1,62 @@
+\clearpage
+\pagehead{How each model valued the same sales}
+All nine methods below predict the same 72,647 validation sales in 2018 and 68,257 test sales in 2019. Each learned model fits log price on 337,093 sales from 2013--2017. The two historical medians use those same training sales. The trees use the original encoded features and the linear models keep their benchmark encoders. The final XGBoost refit through 2018 is evaluated separately.
+
+\begin{center}\includegraphics[width=.98\linewidth]{crossmodel_predictions.png}\end{center}
+{\small\textit{Each occupied cell contains one or more 2019 sales. The colour scale counts sales per cell and the dashed diagonal marks an exact estimate. Every panel shares the same logarithmic axes and colour limits.}}
+
+The global median assigns \$193,000 to every sale. Local medians introduce price differences between neighbourhoods, but sales within each group still receive the same estimate. The decision tree creates bands of predictions because sales in a leaf share one value. Random Forest and XGBoost track the diagonal more closely across the densely populated middle. On the 2019 test set their MAEs are \$73,840 and \$72,809 respectively, compared with \$120,913 for the neighbourhood median. The two ensembles still miss individual sales by large amounts.
+
+\clearpage
+\pagehead{Sales at or above one million dollars}
+The 1,680 sales of at least \$1 million account for 2.5\% of the 2019 test cohort. Their median price is \$1.325 million and the maximum is \$11.2744 million. The plots retain every one of these sales and show the same deeds in every panel.
+
+\begin{center}\includegraphics[width=.98\linewidth]{crossmodel_luxury.png}\end{center}
+{\small\textit{Detail of the 2019 predictions on common logarithmic axes. Horizontal position gives the observed price. Cells below the diagonal contain underestimates. A single high-priced sale can have substantial influence on a mean.}}
+
+The countywide median underestimates this group by \$1.35 million on average. The neighbourhood median narrows that mean shortfall to \$959,452. For Ridge, positive and negative misses largely cancel: its mean signed error is only +\$39,523, despite an MAE of \$537,928. XGBoost has a smaller MAE of \$427,202 but values the highest sale at just \$1.38 million, a shortfall of \$9.89 million.
+
+\clearpage
+\pagehead{Direction and spread of the errors}
+Residuals here equal the estimate minus the recorded sale price. Positive values indicate overprediction. Grouping by observed price answers a retrospective question: how well did the models value properties that ultimately sold in a given price range?
+
+\begin{center}\includegraphics[width=.98\linewidth]{crossmodel_residuals.png}\end{center}
+{\small\textit{Lines trace median dollar residuals within common sale-price bands. Shading covers the 10th to 90th percentile of 2019 residuals. The vertical axis is linear within \$50,000 of zero and logarithmic outside that interval. The final point includes every observed sale above \$2 million.}}
+
+All nine methods overpredict the low-price group (up to \$48,000) on average in 2019. Random Forest has the lowest MAE in this group at \$28,880, ahead of XGBoost at \$31,438. In the high group (\$532,500 and above), XGBoost leads at \$221,336 and still underpredicts by \$144,616 on average. Ridge reverses the prevailing direction in this group, with a mean signed error of +\$47,909. A single overall ranking conceals both the low-price reversal and the high-price bias.
+\clearpage
+\pagehead{Where the overall ranking changes}
+\begin{center}\small
+\begin{tabular}{lrrrr}
+\toprule
+ & \multicolumn{2}{c}{MAE (USD)} & \multicolumn{2}{c}{Mean signed error (USD)}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Model & 2018 & 2019 & 2018 & 2019\\\midrule
+Global median & 163,119 & 164,162 & $-97,333$ & $-103,705$\\
+Neighbourhood median & 117,453 & 120,913 & $-64,887$ & $-72,602$\\
+Core OLS & 113,011 & 116,459 & $-72,107$ & $-78,999$\\
+Ridge & 82,090 & 94,524 & $+81$ & $+22,014$\\
+Decision Tree & 77,748 & 81,633 & $-41,547$ & $-45,606$\\
+Random Forest & 69,696 & 73,840 & $-44,121$ & $-48,240$\\
+AdaBoost & 126,754 & 130,989 & $-105,636$ & $-110,243$\\
+Gradient Boosting & 88,535 & 91,712 & $-51,593$ & $-54,698$\\
+XGBoost & 69,104 & 72,809 & $-32,606$ & $-35,537$\\\bottomrule
+\end{tabular}\end{center}
+All nine methods have higher MAE in 2019. Ridge shows the largest increase, about \$12,434, and its average signed error shifts from nearly zero to +\$22,014. XGBoost leads in both years, but its 2019 average shortfall is \$35,537. These annual changes combine shifts in market conditions and in the properties sold.
+
+\subsection*{Townships and property classes}
+The table compares the three most frequent township codes and the three most frequent property classes in 2019. Each row uses exactly the same deeds across models. Entries are MAEs in thousands of dollars.
+\begin{center}\small
+\begin{tabular}{lrrrrr}\toprule
+Group & Sales & Local median & Ridge & Random Forest & XGBoost\\\midrule
+Town 71 & 6,050 & 131.6 & 82.5 & 82.3 & 76.9\\
+Town 72 & 6,038 & 71.9 & 57.4 & 66.1 & 62.1\\
+Town 73 & 4,924 & 199.5 & 155.8 & 94.2 & 96.3\\\addlinespace
+Class 299 & 21,585 & 104.9 & 89.5 & 63.0 & 65.3\\
+Class 203 & 14,623 & 71.3 & 62.8 & 60.1 & 57.9\\
+Class 211 & 6,484 & 177.1 & 114.9 & 112.1 & 108.1\\\bottomrule
+\end{tabular}\end{center}
+
+Random Forest beats XGBoost in 10 of 38 township codes and 3 of 15 classes in 2019. In the largest class (299), it also led XGBoost in 2018, with MAEs of \$58,990 and \$62,632. Ridge beats both ensembles in Town 72 in both years. A group MAE reflects its distribution of prices as well as the quality of estimates. Small groups carry less weight in the countywide MAE and provide less stable comparisons.
+
+The matched predictions, all group scores and comparisons against the archived benchmark are in \texttt{crossmodel\_predictions.csv.gz}, \texttt{crossmodel\_groups.csv} and \texttt{crossmodel\_verification.csv} in the data folder.
